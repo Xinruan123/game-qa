@@ -1,0 +1,7 @@
+{
+  "name": "com.gameqa.boot",
+  "version": "0.1.0",
+  "displayName": "GameQA Boot",
+  "description": "只装进测试副本：带 -qaUrl 启动时打开指定场景、让 Autopilot 插件连回工具并进 Play。",
+  "unity": "6000.0"
+}
