@@ -41,6 +41,20 @@ def write(out, r):
         for f in r["findings"]:
             p.append("<tr><td><code>%s</code><td>%s<td>%d</tr>" % (E(f["id"]), E(f["summary"]), f["count"]))
         p.append("</table>")
+    if r.get("motions"):
+        p.append("<h2>动画检查</h2><p>比较的是刃的指向（柄 → 刃尖）在角色眼睛坐标系里的变化：两段各自从开始动到停下按时间对齐，逐时刻求夹角。默认只按「手在画面里的比例」判定，其余数字供参考（指向差在两个视角间还不够准，见 motion.py）。</p>")
+        keys = (("meanGap", "同一时刻刃指向平均差（°）"), ("maxGap", "最大差（°）"), ("duration", "动作时长（s）"),
+                ("windupTime", "蓄力时长（s）"), ("windupAngle", "蓄力幅度（°）"), ("direction", "挥砍方向（°，0 = 向右，-90 = 向下）"),
+                ("visible", "手在画面里的比例"))
+        for m in r["motions"]:
+            p.append("<h3>%s 对照 %s　%s</h3>" % (E(m["clip"]), E(m["reference"]), "✓ 一致" if not m["wrong"] else "<span class='bad'>✗ 不一致</span>"))
+            p.append("<table><tr><th>项<th>%s<th>%s（参照）</tr>" % (E(m["clip"]), E(m["reference"])))
+            for k, label in keys:
+                p.append("<tr><td>%s<td>%s<td>%s</tr>" % (label, m["a"].get(k, "—"), m["b"].get(k, "—")))
+            p.append("</table>")
+            if m["wrong"]:
+                p.append("<div class='box bad'>%s</div>" % E("\n".join(m["wrong"])))
+            p.append(m["svg"])
     p.append("<h2>画面</h2>")
     for name, m in r["marks"].items():
         p.append("<h3>%s</h3>" % E(name))

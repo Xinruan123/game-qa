@@ -121,9 +121,14 @@ class Clone:
         app = "/Applications/Unity/Hub/Editor/%s/Unity.app" % version
         if not os.path.isdir(app):
             raise CloneError("没装 Unity %s" % version)
-        lock = os.path.join(self.path, "Temp/UnityLockfile")
-        if os.path.exists(lock):
-            os.remove(lock)
+        # 上次测完是直接结束编辑器进程的，Unity 会留下锁文件和场景备份；
+        # 不删备份的话下次启动会弹「Recovering Scene Backups」对话框，把整轮测试卡住
+        for leftover in ("Temp/UnityLockfile", "Temp/__Backupscenes"):
+            target = os.path.join(self.path, leftover)
+            if os.path.isdir(target):
+                shutil.rmtree(target)
+            elif os.path.exists(target):
+                os.remove(target)
         if os.path.exists(self.log):
             os.remove(self.log)
         # open -g：在后台启动，不抢当前窗口

@@ -2,6 +2,8 @@
 import json
 import math
 import os
+
+from . import motion
 import re
 import subprocess
 import threading
@@ -14,6 +16,8 @@ STEPS = {
     "gm": set(), "press": set(), "hold": {"seconds"}, "click": set(), "goTo": {"within", "timeout"}, "lookAt": set(),
     "wait": set(), "waitUntil": {"timeout"}, "shot": set(), "clip": {"slow", "seconds", "during"},
     "remember": {"as"}, "check": set(),
+    # 动画检查：比较两段录像里武器的运动，见 motion.py
+    "compare": set(),
 }
 COMPARE = {"not", "moreThan", "lessThan", "contains"}
 PASS, FAIL, BLOCKED = "通过", "失败", "无法完成"
@@ -51,6 +55,14 @@ def lint(s):
                 problems.append("%s：%s 必须写 timeout" % (at, name))
             if name == "hold" and "seconds" not in step:
                 problems.append("%s：hold 必须写 seconds" % at)
+            if name == "compare":
+                spec = step[name]
+                for key in ("clip", "reference", "pose"):
+                    if not spec.get(key):
+                        problems.append("%s：compare 要写 %s" % (at, key))
+                for key in ("clip", "reference"):
+                    if spec.get(key) and spec[key] not in marks:
+                        problems.append("%s：compare 引用了还没录的 %s" % (at, spec[key]))
             if name == "remember" and "as" not in step:
                 problems.append("%s：remember 必须写 as" % at)
             if name in ("waitUntil", "check"):
@@ -103,7 +115,8 @@ class Runner:
         self.link, self.s, self.config, self.out = link, scenario, config, out
         self.saved = {}
         self.log = []
-        self.marks = {}           # 画面名 -> {"kind", "files", "video"}
+        self.marks = {}           # 画面名 -> {"kind", "files", "video", "trace"}
+        self.motions = []         # 动画检查结果
         os.makedirs(os.path.join(out, "shots"), exist_ok=True)
 
     # —— 对外 ——
@@ -119,7 +132,8 @@ class Runner:
             except Failed as e:
                 raise Blocked("准备没达成：%s" % e)
             self._steps(self.s["steps"], "测试")
-            return PASS, ""
+            off = ["%s 对 %s：%s" % (m["clip"], m["reference"], "；".join(m["wrong"])) for m in self.motions if m["wrong"]]
+            return (FAIL, "动画不一致。" + " | ".join(off)) if off else (PASS, "")
         except Failed as e:
             return FAIL, str(e)
         except (Blocked, LinkError) as e:
@@ -274,7 +288,16 @@ class Runner:
         name, slow = step["clip"], step.get("slow", 1)
         folder = "clips/%s" % name
         os.makedirs(os.path.join(self.out, folder), exist_ok=True)
-        frames = []
+        frames, trace, done = [], [], threading.Event()
+
+        def follow():
+            # 录像期间尽快地连续取状态，给动画检查用（慢放 0.1 倍时每秒能有上百帧游戏时间）
+            while not done.is_set():
+                try:
+                    state = self.state()
+                    trace.append({"t": self.link.last_time, "state": state})
+                except Exception:
+                    time.sleep(0.05)
 
         def save(jpeg, info):
             info["file"] = "%s/%05d.jpg" % (folder, info["n"])
@@ -286,10 +309,13 @@ class Runner:
                 self.link.time_scale(slow)
             self.link.record(save)
             time.sleep(0.3)
+            follower = threading.Thread(target=follow, daemon=True)
+            follower.start()
             began = time.time()
             self._steps(step.get("during", []), "录像中")
             time.sleep(max(0, step["seconds"] / slow - (time.time() - began)))
         finally:
+            done.set()
             try:
                 self.link.stop_record()
             finally:
@@ -306,8 +332,31 @@ class Runner:
         video = "clips/%s.mp4" % name
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", listing, "-vf", "scale=1280:-2",
                         "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p", os.path.join(self.out, video)], check=True)
-        self.marks[name] = {"kind": "clip", "files": [f["file"] for f in frames], "video": video}
+        trace = [s for s in trace if s["t"] is not None]
+        with open(os.path.join(self.out, "clips/%s.trace.json" % name), "w", encoding="utf-8") as f:
+            json.dump(trace, f, ensure_ascii=False)
+        self.marks[name] = {"kind": "clip", "files": [f["file"] for f in frames], "video": video,
+                            "trace": "clips/%s.trace.json" % name}
+        self.traces = getattr(self, "traces", {})
+        self.traces[name] = trace
         return "%d 帧，按游戏时间 %.0f 帧/秒" % (len(frames), (len(frames) - 1) / max(game, 0.001)) + ("" if slow == 1 else "，录了 %.0f 秒" % real)
+
+    def _compare(self, step):
+        spec = step["compare"]
+        traces = getattr(self, "traces", {})
+        found = {}
+        for key in ("clip", "reference"):
+            m = motion.measure(traces.get(spec[key], []), spec["pose"])
+            if m is None:
+                raise Blocked("录像 %s 里没量到武器的运动（状态里没有 %s 或武器没动）" % (spec[key], spec["pose"]))
+            found[key] = m
+        if spec.get("screen"):
+            found["clip"]["visible"] = motion.visible(traces[spec["clip"]], spec["screen"])
+        wrong = motion.compare(found["clip"], found["reference"], spec.get("limits"))
+        self.motions.append({"clip": spec["clip"], "reference": spec["reference"], "a": found["clip"], "b": found["reference"],
+                             "wrong": wrong, "svg": motion.svg(found["clip"], found["reference"], (spec["clip"], spec["reference"]))})
+        # 不当场中断：几组对比都做完、都写进报告，最后再判失败
+        return "不一致：" + "；".join(wrong) if wrong else "一致"
 
     def _sample(self, stop):
         with open(os.path.join(self.out, "state.jsonl"), "w", encoding="utf-8") as f:

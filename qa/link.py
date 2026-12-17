@@ -20,6 +20,7 @@ class Link:
         self.on_frame = None      # 录像帧回调 (jpeg 字节, 帧信息)
         self._waiting = {}
         self._next = 1
+        self.last_time = None     # 最近一次回应里的游戏时间
         self._lock = threading.Lock()
         self._server = serve(self._handle, "127.0.0.1", 0, max_size=64 * 1024 * 1024)
         self.url = "ws://127.0.0.1:%d/v1/bridge" % self._server.socket.getsockname()[1]
@@ -87,6 +88,7 @@ class Link:
         self._waiting.pop(rid, None)
         if slot[1] is None:
             raise LinkError("%s 没有回应（超时或连接断开）" % op)
+        self.last_time = slot[1].get("t")
         if not slot[1].get("ok"):
             raise LinkError("%s 失败：%s" % (op, slot[1].get("error")))
         return slot[1].get("result") or {}

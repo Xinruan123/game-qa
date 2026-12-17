@@ -42,4 +42,13 @@ description: 给 Unity 6 项目写自动化测试剧本并运行：自动开游�
 | 截图、录像 | `{"shot": "名字"}`、`{"clip": "名字", "slow": 0.2, "seconds": 2, "during": [步骤]}` |
 | 记值、判定 | `{"remember": "路径", "as": "名"}`、`{"check": {"路径": 值}}` |
 
+| 动画对比 | `{"compare": {"clip": "第一人称轻击", "reference": "第三人称轻击", "pose": "held.pose", "screen": "held.pose.screen.hand"}}` |
+
 比较可以用 `{"moreThan": 1}`、`{"lessThan": 1}`、`{"not": 1}`、`{"contains": "x"}`，值里可以用 `{名}` 引用记下的值。
+
+## 动画检查
+
+`clip` 录像期间会尽快连续取状态，存成 `clips/<名字>.trace.json`。`compare` 拿两段录像比武器的运动：
+`pose` 指向状态里的 `{hilt, tip}`（武器柄和刃尖在角色眼睛坐标系里的位置），`screen` 指向第一人称镜头里的视口坐标。
+默认只按「手在画面里的比例 ≥ 85%」判定；刃指向差、时长差写进报告供参考，要判定就在 `limits` 里写 `meanGap`、`duration`。
+这几项数字不能代替看录像：动作对不对，最后要逐帧看慢放画面。

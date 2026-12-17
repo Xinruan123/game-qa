@@ -145,6 +145,7 @@ def run(args):
             report.write(out, {"project": config["name"], "scenario": name, "goal": s["goal"], "verdict": verdict,
                                "reason": reason, "time": time.strftime("%Y-%m-%d %H:%M"), "seconds": round(time.time() - began),
                                "steps": runner.log if runner else [], "marks": runner.marks if runner else {},
+                               "motions": runner.motions if runner else [],
                                "findings": found, "ai": ai})
             print("  %s %s\n  %s" % (verdict, reason or "", os.path.join(out, "report.html")), flush=True)
             results.append(verdict)
