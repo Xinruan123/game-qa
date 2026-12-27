@@ -4,9 +4,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-with mock.patch.object(sys, "argv", ["qa", "check", "x"]), mock.patch("argparse.ArgumentParser.parse_args") as parse:
-    parse.return_value = mock.Mock(all=True, go=lambda a: None)
-    from qa import __main__ as cli
+from qa import engine
 
 
 class ReloadingLink:
@@ -30,8 +28,8 @@ class ReloadingLink:
 class WaitReady(unittest.TestCase):
     def test_start_only_after_entering_play(self):
         link = ReloadingLink()
-        with mock.patch.object(cli.time, "sleep"):
-            cli.wait_ready(link, {"readyTimeout": 2}, lambda: True)
+        with mock.patch.object(engine.time, "sleep"):
+            engine.wait_ready(link, {"readyTimeout": 2}, lambda: True)
         self.assertTrue(link.started)
         self.assertEqual(link.starts_in_edit, 0)
 

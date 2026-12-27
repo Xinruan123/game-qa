@@ -7,8 +7,9 @@ description: 给 Unity 6 项目写自动化测试剧本并运行：自动开游�
 
 工具在 `~/work/xinruanhuyu/game-qa`，命令见它的 README，入口是 `~/work/xinruanhuyu/game-qa/qa.sh`。剧本在 `<项目>/Tools/QA/scenarios/`。
 
-一轮启动约 1 分钟，包清单刚变过时可能十几分钟，**放后台跑**，别用会超时的前台命令。
-测试在工程副本里跑，不占用用户正开着的编辑器，可以直接跑，不用先问。
+所有工程都直接在当前原工程目录（含当前 worktree）运行，禁止为 QA 新建副本或额外 worktree。统一通过共享的 `qa.sh run` 排队，复用该目录的 Unity，测试后保留编辑器。遇到手动 Play 或连接占用时保留现场，不强退、不另开副本。
+传入被测工程的绝对路径。Claude 和 Codex 的同名项目共享先进先出队列，每轮刷新资源、等待编译并重新进入 Play。放后台跑，保留客户端进程直到收到报告。`qa.sh status <项目目录>` 查看队列。空闲 30 分钟只退出队列服务。
+首次接入按 README 检查 Autopilot 依赖和生成目录的 Git 忽略规则。已打开的 Unity 如未导入首次生成的桥接脚本，刷新对应编辑器资源并检查编译。原工程使用真实存档路径和端口，适配器应使用测试存档或无存档开局，避免覆盖用户进度。
 项目还没有 `Tools/QA/` 时，照 README「接入新项目」直接接入，不用先问，汇报时说明新加了哪些文件。可以参考 Xianxu 和 Doomsday 的 `Tools/QA/QaAdapter.cs`：开局走项目自己的开房流程，`State()` 至少给出 `player.pos` 和 `camera` 的位置、朝向。
 
 ## 步骤
@@ -35,7 +36,8 @@ description: 给 Unity 6 项目写自动化测试剧本并运行：自动开游�
 | 调试命令（仅 setup） | `{"gm": "tp {spot.x} {spot.z}"}` |
 | 按一下 | `{"press": "Gameplay/Interact"}` 或键名 `{"press": "E"}` |
 | 按住 | `{"hold": "W", "seconds": 1}` |
-| 点控件 | `{"click": "控件名"}`，名字在场景里要唯一 |
+| 点控件 | `{"click": "控件名"}`，右键加 `"button": "right"`；名字在场景里要唯一 |
+| 鼠标移到控件上（看悬停） | `{"point": "控件名"}` |
 | 走过去（只走直线） | `{"goTo": "状态路径", "within": 2, "timeout": 15}` |
 | 看向 | `{"lookAt": "状态路径"}` |
 | 等待 | `{"wait": 1}`、`{"waitUntil": {"路径": 值}, "timeout": 5}` |
