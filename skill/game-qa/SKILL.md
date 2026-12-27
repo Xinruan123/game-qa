@@ -36,8 +36,7 @@ description: 给 Unity 6 项目写自动化测试剧本并运行：自动开游�
 | 调试命令（仅 setup） | `{"gm": "tp {spot.x} {spot.z}"}` |
 | 按一下 | `{"press": "Gameplay/Interact"}` 或键名 `{"press": "E"}` |
 | 按住 | `{"hold": "W", "seconds": 1}` |
-| 点控件 | `{"click": "控件名"}`，右键加 `"button": "right"`；名字在场景里要唯一 |
-| 鼠标移到控件上（看悬停） | `{"point": "控件名"}` |
+| 点控件 | `{"click": "控件名"}`，名字在场景里要唯一 |
 | 走过去（只走直线） | `{"goTo": "状态路径", "within": 2, "timeout": 15}` |
 | 看向 | `{"lookAt": "状态路径"}` |
 | 等待 | `{"wait": 1}`、`{"waitUntil": {"路径": 值}, "timeout": 5}` |

@@ -13,7 +13,7 @@ from .link import LinkError
 
 # 步骤名 -> 除步骤名外允许的字段
 STEPS = {
-    "gm": set(), "press": set(), "hold": {"seconds"}, "click": {"button"}, "point": set(), "goTo": {"within", "timeout"}, "lookAt": set(),
+    "gm": set(), "press": set(), "hold": {"seconds"}, "click": set(), "goTo": {"within", "timeout"}, "lookAt": set(),
     "wait": set(), "waitUntil": {"timeout"}, "shot": set(), "clip": {"slow", "seconds", "during"},
     "remember": {"as"}, "check": set(),
     # 动画检查：比较两段录像里武器的运动，见 motion.py
@@ -192,10 +192,7 @@ class Runner:
         time.sleep(step["seconds"] + 0.1)
 
     def _click(self, step):
-        self.link.click(step["click"], step.get("button", "left"))
-
-    def _point(self, step):
-        self.link.point(step["point"])
+        self.link.click(step["click"])
 
     def _wait(self, step):
         time.sleep(step["wait"])

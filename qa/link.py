@@ -116,21 +116,16 @@ class Link:
         if dy:
             self.ask("key", key="MouseY", mode="press", value=dy)
 
-    def point(self, name):
-        """鼠标移到名为 name 的控件上，不按键（看悬停效果）。"""
+    def click(self, name):
         exact = [p for p in self.ask("find", name=name).get("objects") or [] if p.rsplit("/", 1)[-1] == name]
         if len(exact) != 1:
             raise LinkError("名为 %s 的控件有 %d 个，需要正好 1 个" % (name, len(exact)))
-        at = self.ask("pointer", object=exact[0])
+        path = exact[0]
+        at = self.ask("pointer", object=path)
         if not at.get("on_screen", True):
             raise LinkError("控件 %s 不在画面里" % name)
-
-    def click(self, name, button="left"):
-        if button not in ("left", "right"):
-            raise LinkError("click 的 button 只能是 left 或 right")
-        self.point(name)
         time.sleep(0.1)
-        self.press("RightMouseButton" if button == "right" else "LeftMouseButton")
+        self.press("LeftMouseButton")
 
     def shot(self, path, max_dim=1600):
         r = self.ask("capture", max_dim=max_dim, quality=90)

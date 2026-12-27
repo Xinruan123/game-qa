@@ -120,18 +120,7 @@ class Clone:
             version = re.search(r"m_EditorVersion: (\S+)", f.read()).group(1)
         app = "/Applications/Unity/Hub/Editor/%s/Unity.app" % version
         if not os.path.isdir(app):
-            # 队友把工程存成了本机没装的补丁版本（如 6000.3.23f1）时，用同一小版本里装了的最新补丁
-            line = ".".join(version.split(".")[:2]) + "."
-            hub = "/Applications/Unity/Hub/Editor"
-            same = sorted(v for v in os.listdir(hub) if v.startswith(line) and os.path.isdir(os.path.join(hub, v, "Unity.app")))
-            if not same:
-                raise CloneError("没装 Unity %s" % version)
-            app = os.path.join(hub, same[-1], "Unity.app")
-            # 副本的 ProjectVersion 还写着旧补丁号，Unity 每次都会弹「Project Upgrade Required」把测试卡住；
-            # 同小版本补丁间可直接打开，改成实际用的版本即可
-            path = os.path.join(self.path, "ProjectSettings/ProjectVersion.txt")
-            with open(path, "w") as f:
-                f.write("m_EditorVersion: %s\n" % same[-1])
+            raise CloneError("没装 Unity %s" % version)
         # 上次测完是直接结束编辑器进程的，Unity 会留下锁文件和场景备份；
         # 不删备份的话下次启动会弹「Recovering Scene Backups」对话框，把整轮测试卡住
         for leftover in ("Temp/UnityLockfile", "Temp/__Backupscenes"):

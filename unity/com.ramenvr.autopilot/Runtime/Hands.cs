@@ -1037,14 +1037,6 @@ namespace Autopilot.Playtest
                         client.RespondError(id, $"Object {objectPath} does not exist");
                         return;
                     }
-                    // UI 元素：按它所在画布的相机换算（Overlay 画布不用相机），不用玩家相机
-                    if (go.transform is RectTransform rect && go.GetComponentInParent<Canvas>() is Canvas canvas)
-                    {
-                        Canvas root = canvas.rootCanvas;
-                        Camera uiCamera = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
-                        px = RectTransformUtility.WorldToScreenPoint(uiCamera, rect.TransformPoint(rect.rect.center));
-                        goto Move;
-                    }
                     at = Ops.BoundsOf(go)?.center ?? go.transform.position;
                 }
                 var cam = Player.Eyes(null);
@@ -1070,7 +1062,6 @@ namespace Autopilot.Playtest
                 client.RespondError(id, "pointer needs screen_x and screen_y, world or object");
                 return;
             }
-            Move:
             SetPointer(px);
             client.Respond(id, new Dictionary<string, object>
             {
