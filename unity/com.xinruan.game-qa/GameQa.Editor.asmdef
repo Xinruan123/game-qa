@@ -1,0 +1,7 @@
+{
+  "name": "GameQa.Editor",
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

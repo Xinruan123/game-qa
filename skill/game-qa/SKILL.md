@@ -9,12 +9,12 @@ description: 给 Unity 6 项目写自动化测试剧本并运行：自动开游�
 
 所有工程都直接在当前原工程目录（含当前 worktree）运行，禁止为 QA 新建副本或额外 worktree。统一通过共享的 `qa.sh run` 排队，复用该目录的 Unity，测试后保留编辑器。遇到手动 Play 或连接占用时保留现场，不强退、不另开副本。
 传入被测工程的绝对路径。Claude 和 Codex 的同名项目共享先进先出队列，每轮刷新资源、等待编译并重新进入 Play。放后台跑，保留客户端进程直到收到报告。`qa.sh status <项目目录>` 查看队列。空闲 30 分钟只退出队列服务。
-首次接入按 README 检查 Autopilot 依赖和生成目录的 Git 忽略规则。已打开的 Unity 如未导入首次生成的桥接脚本，刷新对应编辑器资源并检查编译。原工程使用真实存档路径和端口，适配器应使用测试存档或无存档开局，避免覆盖用户进度。
-项目还没有 `Tools/QA/` 时，照 README「接入新项目」直接接入，不用先问，汇报时说明新加了哪些文件。可以参考 Xianxu 和 Doomsday 的 `Tools/QA/QaAdapter.cs`：开局走项目自己的开房流程，`State()` 至少给出 `player.pos` 和 `camera` 的位置、朝向。
+新项目按 README 通过 UPM 安装 com.xinruan.game-qa 和 Autopilot，刷新对应编辑器资源并检查编译。原工程使用真实存档路径和端口，适配器应使用测试存档或无存档开局，避免覆盖用户进度。
+项目还没有 `Tools/QA/` 时，照 README「接入新项目」直接接入，不用先问，汇报时说明新加了哪些文件。可以参考 Xianxu 的 `Packages/com.xianxu.game-qa/QaAdapter.cs`：开局走项目自己的开房流程，`State()` 至少给出 `player.pos` 和 `camera` 的位置、朝向。
 
 ## 步骤
 
-1. 读 `<项目>/Tools/QA/QaAdapter.cs`，看 `State()` 现在有哪些状态、`Run()` 能执行哪些调试命令。
+1. 读项目的 `QaAdapter.cs`（先查 Packages 和 Assets，旧项目在 Tools/QA），看 `State()` 现在有哪些状态、`Run()` 能执行哪些调试命令。
 2. 读被测功能的代码，确认按键动作名、触发条件、成功后哪个状态会变。缺的状态加到 `State()`。
 3. 写剧本，`./qa.sh check` 通过后再 `run`。
 4. 读报告目录里的 `result.json`，按下节**亲眼看截图**，确认画面和结论一致，再告诉用户结果并附报告路径。

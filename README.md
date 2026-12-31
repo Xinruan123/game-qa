@@ -37,14 +37,21 @@ AI 分析调用命令行版 `claude`，要先在终端运行 `claude` 登录一�
 
 ## 接入新项目
 
-复用已有的 `com.ramenvr.autopilot` 包。缺失时按项目包管理约定在原工程接入，可在 `Packages/manifest.json` 的 dependencies 中加入 `"com.ramenvr.autopilot": "https://github.com/ramenvr/autopilot.git?path=/plugin/unity/com.ramenvr.autopilot#60ddaaf5b39110bb87ea1b580b201b9d25f9742e"`。等待 Unity 导入和编译完成。
+### Unity 6 · Package Manager
 
-将 `/Assets/GameQaGenerated/` 和 `/Assets/GameQaGenerated.meta` 加到工程的 Git 忽略规则。首次运行自动生成仅在 UNITY_EDITOR 编译的 GameQaBridge.cs 和 QaAdapter.cs。若后台 Unity 未自动导入，刷新该编辑器资源。控制文件在 `Library/GameQaSession/`。
+1. 将本仓库的命令行工具和 Unity 桥接包一起更新。Unity 中打开 Window → Package Management → Package Manager，点 +，选择以下一种方式安装 `com.xinruan.game-qa`。
+   - Install package from disk，选择本仓库的 `unity/com.xinruan.game-qa/package.json`。
+   - Install package from tarball，选择在该包目录执行 `npm pack` 生成的 tgz。
+   - Install package from git URL，包含该目录的版本发布后使用 `https://github.com/Xinruan123/game-qa.git?path=/unity/com.xinruan.game-qa`，团队可在末尾加 `#提交哈希` 固定版本。
+2. 已有 Autopilot 的项目可直接复用。缺少时点击 Tools → Game QA → Install Autopilot，等待 UPM 安装和编译完成。
+3. 在项目自己的编辑器程序集实现全局静态类 `QaAdapter`，提供公开静态方法 `void Start()`、`bool Ready()`、`string Run(string line)` 和 `string State()`。使用 asmdef 的项目可放在 `Packages/com.<项目名>.game-qa/`，包含 package.json 和引用游戏程序集、限制为 UNITY_EDITOR 的 asmdef。游戏代码在 Assembly-CSharp 时放入项目已有的 Assets/Editor 目录。通用包不引用具体游戏。
+4. 配置下方的剧本和项目文件，执行 `./qa.sh check <项目目录> <剧本名>` 和 `./qa.sh run <项目目录> <剧本名>`。UPM 模式不会写入 Assets，控制文件在 `Library/GameQaSession/`。
+
+旧项目迁移时先等待队列空闲并运行 `./qa.sh stop <项目目录>`，保留 Unity。将 `Tools/QA/QaAdapter.cs` 移入第 3 步的程序集，确认旧 `Assets/GameQaGenerated` 中只有自动生成的副本后移除该目录及 .meta，刷新 Unity。未装包的旧项目仍走原生成流程。所有共享队列的客户端都要更新，避免旧版工具再次生成脚本。
 
 在项目里建 `Tools/QA/`，包含以下文件。
 
 - `project.json` 至少包括 `name`（项目名）、`scene`（场景资源路径）和 `readyTimeout`（开局秒数）。旧 `isolate` 字段不再执行。原工程使用真实端口和存档路径，适配器应隔离测试进度。
-- `QaAdapter.cs` 定义静态类，实现 `Start()`、`Ready()`、`Run(string)`、`State()`。
 - `scenarios/*.json`：剧本。
 
 `State()` 返回 JSON，必须有 `player.pos`、`camera.pos`、`camera.yaw`、`camera.pitch`，其余按剧本需要加。
@@ -55,6 +62,6 @@ AI 分析调用命令行版 `claude`，要先在终端运行 `claude` 登录一�
 ## 目录
 
 - `qa/`：工具本体。service.py 管本机队列，engine.py 管测试生命周期，`link.py` 管和插件通信，`editor.py` 管原工程连接，`scenario.py` 管剧本和判定，`analyze.py` 管 AI，`report.py` 管报告
-- `qa/inplace_boot.cs` 负责刷新、连接插件和控制 QA Play
+- `unity/com.xinruan.game-qa` 负责刷新、连接插件和控制 QA Play，`qa/inplace_boot.cs` 仅供旧项目使用
 - `unity/com.ramenvr.autopilot`：Autopilot 的 Unity 插件，来源见 `unity/PLUGIN.md`
 - `tests/`：`.venv/bin/python -m unittest discover -s tests`

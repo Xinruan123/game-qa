@@ -24,6 +24,25 @@ class EditorTests(unittest.TestCase):
         self.manifest.write_text(json.dumps({"dependencies": {"com.ramenvr.autopilot": "local"}}))
         (self.root / "Tools/QA/QaAdapter.cs").write_text("class QaAdapter {}")
 
+    def test_upm_never_writes_assets(self):
+        (self.root / "Tools/QA/QaAdapter.cs").unlink()
+        package = "com.xinruan.game-qa"
+        embedded = self.root / "Packages" / package
+        embedded.mkdir()
+        (embedded / "package.json").write_text(json.dumps({"name": package}))
+        self.editor.install()
+        (embedded / "package.json").unlink()
+        self.manifest.write_text(json.dumps({"dependencies": {
+            "com.ramenvr.autopilot": "local", package: "https://example.org/game-qa.git"}}))
+        self.editor.install()
+        self.assertFalse(any((self.root / "Assets").iterdir()))
+        old = self.root / "Assets/GameQaGenerated"
+        old.mkdir()
+        (old / "QaAdapter.cs").write_text("user code")
+        with self.assertRaisesRegex(EditorError, "重复编译"):
+            self.editor.install()
+        self.assertEqual((old / "QaAdapter.cs").read_text(), "user code")
+
     def test_install_in_place_and_skip_unchanged(self):
         self.editor.install()
         adapter = self.root / "Assets/GameQaGenerated/QaAdapter.cs"

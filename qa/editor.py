@@ -39,7 +39,14 @@ class Editor:
         packages = json.loads((self.root / "Packages/manifest.json").read_text())["dependencies"]
         if "com.ramenvr.autopilot" not in packages and not (self.root / "Packages/com.ramenvr.autopilot").exists():
             raise EditorError("请按 game-qa README 在原工程接入 Autopilot")
+        bridge = "com.xinruan.game-qa"
         target = self.root / "Assets/GameQaGenerated"
+        if bridge in packages or (self.root / "Packages" / bridge / "package.json").is_file():
+            if any(target.glob("*.cs")):
+                raise EditorError("请先迁移旧 QaAdapter 并移除 Assets/GameQaGenerated，避免重复编译")
+            return
+
+        # 兼容尚未迁移到 UPM 的原工程。
         if target.is_symlink():
             raise EditorError("拒绝写入链接目录")
         target.mkdir(exist_ok=True)
@@ -87,7 +94,7 @@ class Editor:
             self.link.wait_connected(120, self.alive)
         except LinkError as e:
             if not (self.folder / (self.token + ".busy")).exists():
-                raise EditorError(f"{e}，请检查原工程是否已刷新 GameQaGenerated、编译是否通过") from e
+                raise EditorError(f"{e}，请检查原工程是否已加载 Game QA 桥接脚本、编译是否通过") from e
             raise
 
     def alive(self):
