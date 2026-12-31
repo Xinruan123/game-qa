@@ -10,6 +10,7 @@ Unity 6 项目通用的自动化测试工具：按剧本自动开游戏、操作
 ./qa.sh check <项目目录> [剧本名]          只检查剧本格式
 ./qa.sh run   <项目目录> <剧本名>          排队执行并复用原工程 Unity
 ./qa.sh run   <项目目录> --all             排队跑全部剧本
+./qa.sh preview <报告目录或原图>            本地生成轻量预览，不启动 Unity
 ./qa.sh status <项目目录>                查看 worker、Unity 进程和队列
 ./qa.sh cancel <项目目录> <任务ID>        取消指定任务
 ./qa.sh restart <项目目录>               排队重新连接并开局验证
@@ -25,6 +26,10 @@ Claude、Codex 和其他客户端按 `Tools/QA/project.json` 的 `name` 共享�
 单个剧本限时 30 分钟，排队时间另算。客户端断开会取消任务，AI 看图在客户端完成。任务结束只退出 QA 启动的 Play，恢复原启动场景设置。服务空闲 30 分钟后退出，Unity 保持打开。有任务时拒绝 stop。
 
 报告在 `<项目>/Library/GameQA/<时间>-<任务ID>-<剧本>/report.html`。全部通过时退出码为 0。
+
+**看图验收**：读取 `result.json` 后，运行 `./qa.sh preview "<报告目录>"`，按输出顺序查看拼图（最长边 960px、JPEG 质量 75）。首次使用会在工具的 `.venv` 中按需安装 Pillow。预览保存在 `~/Library/Caches/game-qa/previews/`，不改动报告和原图。录像默认每段选至多 6 帧，动作验收用 `--all-frames` 逐帧检查；细节不清时用 `./qa.sh preview "<原图路径>" --crop X Y 宽 高` 无损裁剪。
+
+使用 AI 技能时，请将技能目录链接到本仓库的 `skill/game-qa/`，或同步整个目录（含 `scripts/`）。仓库更新后，重新加载技能即可使用默认的轻量看图流程。
 
 结论分三种：**通过**；**失败**（功能不符合要求）；**无法完成**（编译、开局、准备没到位，不算游戏缺陷）。
 
